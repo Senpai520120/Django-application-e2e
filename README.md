@@ -544,6 +544,13 @@ What is covered:
   and with `DEBUG=False` it refuses to run without `--force`;
 * `tests/test_files_paths.py` — path traversal in every shape, name sanitisation,
   the exact reason given for each rejection;
+* `tests/test_files_paths_properties.py` — the same module checked against
+  **rules instead of examples** with [Hypothesis](https://hypothesis.readthedocs.io/):
+  it makes up hundreds of paths and names (slashes, dots, null bytes, any
+  Unicode) and checks that a normalised path never has `..`, `.`, an empty part,
+  a backslash or a null byte, that a clean name is safe to write, and that
+  normalising or cleaning twice changes nothing. A broken rule is shrunk to the
+  smallest input that still breaks it;
 * `tests/test_files_forms.py` — the file manager forms on their own: size limits
   at the exact byte, a browser sending a whole path as the file name, the
   grouping page's starting choice;
@@ -893,6 +900,21 @@ black --check .         # check only, the way CI does
 Nothing runs these for you before a commit: the project has no git hooks.
 Run them yourself, or rely on CI, which does both on every pull request.
 
+[Bandit](https://bandit.readthedocs.io/) looks for security mistakes in the
+app code: SQL built from strings, `subprocess`, hard-coded passwords, `assert`
+used as a check. CI runs it as well:
+
+```bash
+bandit -r accounts config files panel airflow/dags -x "*/migrations/*" -q
+```
+
+What it reported and was checked by hand carries `# nosec <test id>` with the
+reason on the line above. The SQL f-strings, for example, only ever hold
+constants, `int()` table names and `_quote()`d column names, and the values go
+in as `?` parameters. One finding was a real gap and is fixed: `fetch_rules`
+now refuses a rules URL that is not `http` or `https`, because `urlopen` would
+also open `file://` and the request carries the pipeline token.
+
 Two more checks worth running before pushing, because CI runs them too:
 
 ```bash
@@ -907,7 +929,7 @@ and from the button (`workflow_dispatch`). Six jobs:
 
 | Job | What it does |
 | --- | --- |
-| **Linters** | `ruff check` and `black --check` over the whole repository |
+| **Linters** | `ruff check` and `black --check` over the whole repository, `bandit` over the app code |
 | **Django checks** | `manage.py check`, `makemigrations --check` (forgotten migrations), `check --deploy --fail-level WARNING` with the HTTPS flags on |
 | **Tests** | a matrix of Python 3.12 and 3.13, a real PostgreSQL 16 service container, `pytest --cov --cov-fail-under=90`, coverage report in the artifacts |
 | **docker compose up** | starts the stack the way production does and checks the 302 for anonymous visitors on `/manage/` and `/files/`, an admin sign-in, and that the roles are seeded |

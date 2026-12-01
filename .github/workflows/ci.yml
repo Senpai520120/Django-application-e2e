@@ -41,6 +41,10 @@ jobs:
       - name: black
         run: black --check --diff .
 
+      # The app code only: tests, scripts and migrations are not shipped.
+      - name: bandit
+        run: bandit -r accounts config files panel airflow/dags -x "*/migrations/*" -q
+
   django-checks:
     name: Django checks
     runs-on: ubuntu-latest

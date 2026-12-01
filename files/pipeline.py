@@ -105,7 +105,9 @@ def file_schema(storage, path: str) -> list[tuple[str, str]]:
         try:
             with duckdb.connect() as con:
                 rows = con.execute(
-                    f"DESCRIBE SELECT * FROM {reader}(?)", [copy.name]
+                    # reader comes from TABLE_READERS, the path is a ? parameter.
+                    f"DESCRIBE SELECT * FROM {reader}(?)",  # nosec B608
+                    [copy.name],
                 ).fetchall()
         except duckdb.Error as error:
             raise SchemaError(

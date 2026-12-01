@@ -97,7 +97,9 @@ def _read(con, rule) -> Result:
     table = result_table(rule.pk)
     try:
         cursor = con.execute(
-            f"SELECT * FROM {table} ORDER BY 1 NULLS LAST LIMIT {MAX_ROWS}"
+            # table is result_<int>, MAX_ROWS a constant: nothing from a user.
+            f"SELECT * FROM {table} ORDER BY 1 NULLS LAST"
+            f" LIMIT {MAX_ROWS}"  # nosec B608
         )
     except duckdb.CatalogException:
         # The DAG writes the table and its row in one transaction, so only a
@@ -105,7 +107,7 @@ def _read(con, rule) -> Result:
         return Result(WAITING)
     columns = [column[0] for column in cursor.description]
     rows = [tuple(_as_stored(value) for value in row) for row in cursor.fetchall()]
-    total = con.execute(f"SELECT count(*) FROM {table}").fetchone()[0]
+    total = con.execute(f"SELECT count(*) FROM {table}").fetchone()[0]  # nosec B608
     return Result(DONE, columns=columns, rows=rows, total=total)
 
 
