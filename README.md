@@ -544,6 +544,13 @@ What is covered:
   and with `DEBUG=False` it refuses to run without `--force`;
 * `tests/test_files_paths.py` — path traversal in every shape, name sanitisation,
   the exact reason given for each rejection;
+* `tests/test_files_paths_properties.py` — the same module checked against
+  **rules instead of examples** with [Hypothesis](https://hypothesis.readthedocs.io/):
+  it makes up hundreds of paths and names (slashes, dots, null bytes, any
+  Unicode) and checks that a normalised path never has `..`, `.`, an empty part,
+  a backslash or a null byte, that a clean name is safe to write, and that
+  normalising or cleaning twice changes nothing. A broken rule is shrunk to the
+  smallest input that still breaks it;
 * `tests/test_files_forms.py` — the file manager forms on their own: size limits
   at the exact byte, a browser sending a whole path as the file name, the
   grouping page's starting choice;
