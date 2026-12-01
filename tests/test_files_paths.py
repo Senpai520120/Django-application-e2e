@@ -22,6 +22,9 @@ TRAVERSAL_PATHS = [
     "/etc/passwd",
     "//etc/passwd",
     "C:/Windows/System32",
+    # "./" in front used to hide the drive letter from the check.
+    "./C:/Windows",
+    " .. /etc",
     "c:\\Windows\\System32",
     "..\\..\\windows",
     "docs\\..\\..\\secret",
@@ -211,3 +214,8 @@ def test_names_are_limited_to_120_characters():
 def test_a_part_that_sorts_before_dots_is_kept():
     # "-" sorts before "." and ".."; only ".." itself is refused.
     assert normalize_path("-docs/a") == "-docs/a"
+
+
+def test_spaces_around_a_folder_name_do_not_make_another_folder():
+    assert normalize_path("docs /2024 ") == "docs/2024"
+    assert normalize_path("0 /") == normalize_path("0") == "0"

@@ -73,6 +73,10 @@ def test_a_normalized_path_never_leaves_the_root(path):
 
 
 @given(PATHS)
+# Found by Hypothesis in CI: a folder kept its trailing space, and "./"
+# hid a drive letter from the check on the raw text.
+@example("0 /")
+@example("./C:")
 def test_normalizing_twice_changes_nothing(path):
     result = refused(normalize_path, path)
     if result is not None:

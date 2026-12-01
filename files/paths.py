@@ -95,6 +95,9 @@ def normalize_path(path: str | None) -> str:
 
     parts: list[str] = []
     for part in path.split("/"):
+        # Each folder name is trimmed the way clean_name trims it, so "docs /a"
+        # and "docs/a" are one folder, and " .. " is refused like "..".
+        part = part.strip()
         if part in ("", "."):
             continue
         if part == "..":
@@ -108,6 +111,9 @@ def normalize_path(path: str | None) -> str:
     # normpath should not have unwound anything, but check the result as well.
     if normalized.startswith(("..", "/")):
         raise SuspiciousFileOperation("Escaping the storage root is forbidden.")
+    # The drive check above sees the raw text only: "./C:" becomes "C:" here.
+    if _DRIVE_LETTER.match(normalized):
+        raise SuspiciousFileOperation("Absolute paths are not allowed.")
 
     return normalized
 
