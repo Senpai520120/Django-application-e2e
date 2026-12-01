@@ -34,7 +34,8 @@ if not SECRET_KEY:
     raise ImproperlyConfigured(
         "SECRET_KEY is not set. Copy .env.example to .env and fill it in."
     )
-if SECRET_KEY == "change-me" and not DEBUG:
+# Not a password: the placeholder from .env.example, refused in production.
+if SECRET_KEY == "change-me" and not DEBUG:  # nosec B105
     raise ImproperlyConfigured("SECRET_KEY is still the .env.example placeholder.")
 
 ALLOWED_HOSTS = env("ALLOWED_HOSTS")

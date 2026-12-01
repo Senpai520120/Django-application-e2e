@@ -59,6 +59,9 @@ LEGACY_TABLES = ("upload_groups", "upload_aggregates")
 # (which names the result table), its column, its aggregations and its
 # revision (how many times it was saved). The app reads it too, to tell
 # whether result_<id> is the answer to the rule it has now.
+# SQL text in this module is built from constants, int() table names and
+# _quote()d column names only; values always go in as ? parameters. Bandit
+# (B608) cannot tell, so those lines are marked for it to skip.
 PROCESSED = "processed_files"
 
 CREATE_PROCESSED = f"""
@@ -229,8 +232,12 @@ def fetch_rules(url: str, token: str, timeout: float = 5) -> dict[str, dict]:
     Any failure raises: the sensor must not guess the columns while the app
     is down, it fails and is retried instead.
     """
+    # urlopen also opens file:// and other schemes; the token goes over http(s) only.
+    if urlsplit(url).scheme not in ("http", "https"):
+        raise UploadError(f"The rules URL must be http or https: {url!r}")
     request = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}"})
-    with urllib.request.urlopen(request, timeout=timeout) as response:
+    # Bandit B310 asks for exactly this scheme check.
+    with urllib.request.urlopen(request, timeout=timeout) as response:  # nosec B310
         return {
             rule["path"]: {
                 # None from an app that sends no ids: pending() then waits.
@@ -280,7 +287,7 @@ def processed_files(
         _ensure_processed(con)
         rows = con.execute(
             f"SELECT source, mtime_ms, group_by, aggregations, revision, rule_id"
-            f" FROM {PROCESSED}"
+            f" FROM {PROCESSED}"  # nosec B608
         )
         return {source: tuple(rest) for source, *rest in rows.fetchall()}
 
@@ -367,7 +374,10 @@ def forget_removed(
     with connect(db_path) as con:
         _ensure_processed(con)
         con.begin()
-        con.execute(f"DELETE FROM {PROCESSED} WHERE list_contains(?, source)", [gone])
+        con.execute(
+            f"DELETE FROM {PROCESSED} WHERE list_contains(?, source)",  # nosec B608
+            [gone],
+        )
         _drop_unused_results(con)
         con.commit()
     return gone
@@ -402,7 +412,7 @@ def _drop_unused_results(con) -> None:
     used = {
         row[0]
         for row in con.execute(
-            f"SELECT rule_id FROM {PROCESSED}"
+            f"SELECT rule_id FROM {PROCESSED}"  # nosec B608
             " WHERE status = 'done' AND rule_id IS NOT NULL"
         ).fetchall()
     }
@@ -482,7 +492,7 @@ def file_schema(path: str | Path) -> list[tuple[str, str]]:
         return [
             (row[0], row[1])
             for row in con.execute(
-                f"DESCRIBE SELECT * FROM {reader(path)}(?)", [str(path)]
+                f"DESCRIBE SELECT * FROM {reader(path)}(?)", [str(path)]  # nosec B608
             ).fetchall()
         ]
 
@@ -613,7 +623,8 @@ def save_groups(
         # The file is read once into memory; uploads are small
         # (FILE_MANAGER_MAX_FILE_SIZE).
         con.execute(
-            f"CREATE TEMP TABLE upload AS SELECT * FROM {reader(path)}(?)",
+            "CREATE TEMP TABLE upload AS"
+            f" SELECT * FROM {reader(path)}(?)",  # nosec B608
             [str(path)],
         )
         # Ordered by the group, so the table reads well as it is.
@@ -623,13 +634,13 @@ def save_groups(
             FROM upload
             GROUP BY 1
             ORDER BY 1 NULLS LAST
-            """)
+            """)  # nosec B608
         _mark(con, source, rule_id, mtime_ms, group_by, aggregations, revision, None)
         # The file's table under an older rule (uploaded again under the same
         # name), and the old long tables, go in the same step.
         _drop_unused_results(con)
         con.commit()
-        row = con.execute(f"SELECT count(*) FROM {table}").fetchone()
+        row = con.execute(f"SELECT count(*) FROM {table}").fetchone()  # nosec B608
         # count(*) always gives one row; fetchone() is typed as maybe None.
-        assert row is not None
+        assert row is not None  # nosec B101
         return row[0]

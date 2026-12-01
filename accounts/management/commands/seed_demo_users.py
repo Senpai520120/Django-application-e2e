@@ -10,7 +10,8 @@ from accounts.permissions import ADMIN_GROUP_NAME, USER_GROUP_NAME
 # The prefix is how the command recognises its own accounts, --delete included.
 DEMO_PREFIX = "demo_"
 
-DEFAULT_PASSWORD = "demo-password-123"
+# Demo accounts for a local stand; the command refuses DEBUG=False without --force.
+DEFAULT_PASSWORD = "demo-password-123"  # nosec B105
 
 # username, first name, last name, roles, is_staff, is_active, note
 DEMO_USERS = [

@@ -501,6 +501,20 @@ def test_rules_are_fetched_with_the_token(monkeypatch):
     assert seen == {"auth": "Bearer tok", "timeout": 5}
 
 
+@pytest.mark.parametrize(
+    "url", ["file:///app/.env", "ftp://web/rules", "web:8000/files/api/grouping-rules/"]
+)
+def test_rules_come_only_over_http(monkeypatch, url):
+    def must_not_open(request, timeout):
+        raise AssertionError(f"urlopen called for {request.full_url}")
+
+    monkeypatch.setattr("urllib.request.urlopen", must_not_open)
+
+    with pytest.raises(UploadError) as caught:
+        fetch_rules(url, "tok")
+    assert str(caught.value) == f"The rules URL must be http or https: {url!r}"
+
+
 ORDERS = "city,amount,qty,note\nKyiv,10.5,1,a\nLviv,4,2,\nKyiv,5,3,b\n"
 
 

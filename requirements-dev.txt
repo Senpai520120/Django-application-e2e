@@ -5,6 +5,8 @@ pytest-cov>=7.1.0
 moto[s3,server]>=5.2.6
 ruff>=0.17.6
 black>=26.10.1
+# Security linter for the app code (see README, "Lint and formatting").
+bandit>=1.9.4
 # Property-based tests: tests/test_files_paths_properties.py.
 hypothesis>=6.170.27
 # The grouping of airflow/dags/upload_groups.py runs in tests too.

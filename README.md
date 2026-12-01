@@ -900,6 +900,21 @@ black --check .         # check only, the way CI does
 Nothing runs these for you before a commit: the project has no git hooks.
 Run them yourself, or rely on CI, which does both on every pull request.
 
+[Bandit](https://bandit.readthedocs.io/) looks for security mistakes in the
+app code: SQL built from strings, `subprocess`, hard-coded passwords, `assert`
+used as a check. CI runs it as well:
+
+```bash
+bandit -r accounts config files panel airflow/dags -x "*/migrations/*" -q
+```
+
+What it reported and was checked by hand carries `# nosec <test id>` with the
+reason on the line above. The SQL f-strings, for example, only ever hold
+constants, `int()` table names and `_quote()`d column names, and the values go
+in as `?` parameters. One finding was a real gap and is fixed: `fetch_rules`
+now refuses a rules URL that is not `http` or `https`, because `urlopen` would
+also open `file://` and the request carries the pipeline token.
+
 Two more checks worth running before pushing, because CI runs them too:
 
 ```bash
@@ -914,7 +929,7 @@ and from the button (`workflow_dispatch`). Six jobs:
 
 | Job | What it does |
 | --- | --- |
-| **Linters** | `ruff check` and `black --check` over the whole repository |
+| **Linters** | `ruff check` and `black --check` over the whole repository, `bandit` over the app code |
 | **Django checks** | `manage.py check`, `makemigrations --check` (forgotten migrations), `check --deploy --fail-level WARNING` with the HTTPS flags on |
 | **Tests** | a matrix of Python 3.12 and 3.13, a real PostgreSQL 16 service container, `pytest --cov --cov-fail-under=90`, coverage report in the artifacts |
 | **docker compose up** | starts the stack the way production does and checks the 302 for anonymous visitors on `/manage/` and `/files/`, an admin sign-in, and that the roles are seeded |
