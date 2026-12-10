@@ -2,14 +2,14 @@
 pytest>=9.2.0
 pytest-django>=4.14.0
 pytest-cov>=7.1.0
-moto[s3,server]>=5.2.6
+moto[s3,server]>=5.2.7
 ruff>=0.17.6
-black>=26.10.1
+black>=26.12.0
 # Security linter for the app code (see README, "Lint and formatting").
 bandit>=1.9.4
 # Property-based tests: tests/test_files_paths_properties.py.
-hypothesis>=6.170.27
+hypothesis>=6.170.32
 # The grouping of airflow/dags/upload_groups.py runs in tests too.
 duckdb>=2.0.1
 # Mutation testing, Linux only (see README, "Mutation testing").
-mutmut>=3.8.1; sys_platform != "win32"
+mutmut>=3.10.0; sys_platform != "win32"
