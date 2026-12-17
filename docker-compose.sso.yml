@@ -7,7 +7,7 @@ services:
   keycloak:
     # An exact patch: 26.8.2 broke Admin API access in a patch release
     # (realm-myapp.json: kc-admin-api). Dependabot proposes newer ones.
-    image: quay.io/keycloak/keycloak:26.8.2
+    image: quay.io/keycloak/keycloak:26.8.3
     command: start-dev --import-realm
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
