@@ -17,7 +17,6 @@ from django.template.defaultfilters import filesizeformat
 from django.urls import reverse
 from django.utils.functional import cached_property
 from django.utils.http import urlencode
-from django.utils.text import get_valid_filename
 from django.utils.translation import gettext_lazy as _
 from django.views import View
 from django.views.generic import FormView, TemplateView
@@ -25,7 +24,13 @@ from django.views.generic import FormView, TemplateView
 from files.access import FileManagerAccessMixin
 from files.forms import FolderForm, GroupingForm, RenameForm, UploadForm
 from files.models import GroupingRule
-from files.paths import breadcrumbs, join_path, normalize_path, parent_path
+from files.paths import (
+    breadcrumbs,
+    join_path,
+    normalize_path,
+    parent_path,
+    upload_name,
+)
 from files.pipeline import (
     AGGREGATION_HINTS,
     AGGREGATIONS,
@@ -224,9 +229,8 @@ class UploadView(FileManagerMixin, FormView):
         saved = 0
         tables = []
         for item in uploaded:
-            # The name the storage would give the file anyway ("my sales.csv"
-            # becomes "my_sales.csv"), so the rule below carries the same path.
-            name = get_valid_filename(item.name.rsplit("/", 1)[-1].rsplit("\\", 1)[-1])
+            # The form has checked it. The rule below carries the same name.
+            name = upload_name(item.name)
             target = join_path(path, name)
             # A draft rule goes in before the file: Airflow must never see a
             # new file without one, or it would group the file by a column

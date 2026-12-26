@@ -12,7 +12,7 @@ What is written by hand: the panel, the access control and the templates.
 
 | What | With |
 | --- | --- |
-| Language | Python 3.11+ (developed on 3.11, CI runs 3.12 and 3.13) |
+| Language | Python 3.12 (the Docker image and CI; CI also runs 3.13) |
 | Framework | Django 5.2 LTS |
 | Database | PostgreSQL in docker and CI, SQLite by default locally |
 | Frontend | Django templates (SSR) plus a single CSS file |
@@ -98,6 +98,7 @@ They all share the password `demo-password-123` (changed with `--password`).
 | --- | --- | --- |
 | `/login/` | sign in, the built-in `LoginView` with our template | everyone |
 | `/logout/` | sign out, the built-in `LogoutView` (POST only) | everyone |
+| `/login/failed/` | where a refused Keycloak sign-in lands | everyone |
 | `/` | home page: who you are and which roles you hold | signed in |
 | `/files/` | file manager: folder listing and navigation | signed in |
 | `/files/folder/new/` | create a folder (POST) | signed in |
@@ -105,6 +106,9 @@ They all share the password `demo-password-123` (changed with `--password`).
 | `/files/rename/` | rename a file or a folder | signed in |
 | `/files/delete/` | delete with confirmation | signed in |
 | `/files/download/` | download a file as an attachment | signed in |
+| `/files/grouping/` | choose how a table file is grouped (with `PIPELINE_API_TOKEN` set) | signed in |
+| `/files/results/` | what Airflow computed for a table file (with `DUCKDB_PATH` set too) | signed in |
+| `/files/api/grouping-rules/` | the grouping rules as JSON, for Airflow | `Bearer <PIPELINE_API_TOKEN>` |
 | `/manage/` | user list: search, pagination, roles, activity | admins |
 | `/manage/roles/` | roles and their member counts | admins |
 | `/manage/users/<pk>/roles/` | form for granting and revoking roles | admins |
@@ -145,11 +149,16 @@ environment variables win over the file, so CI and docker need no `.env` at all.
 | `AWS_STORAGE_BUCKET_NAME` | empty | bucket, required with `s3` |
 | `AWS_S3_REGION_NAME` | `eu-central-1` | bucket region |
 | `AWS_S3_ENDPOINT_URL` | empty | S3 emulator address for local checks |
+| `AWS_S3_ADDRESSING_STYLE` | empty | `path` for S3 emulators: they cannot do bucket subdomains |
 | `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` | empty | left unset on EC2, where the IAM role works |
 | `CSRF_TRUSTED_ORIGINS` | empty | needed behind an HTTPS proxy |
 | `PIPELINE_API_TOKEN` | empty | shared by the app and Airflow, which reads the grouping rules with it; empty means uploads are not grouped |
+| `DUCKDB_PATH` | empty | Airflow's DuckDB file that the Results page reads; `docker-compose.airflow.yml` sets it; empty means no page |
 | `AIRFLOW_ADMIN_PASSWORD` | required | password of `admin` in the Airflow UI; Airflow does not start without it |
 | `AIRFLOW_AWS_ACCESS_KEY_ID` / `AIRFLOW_AWS_SECRET_ACCESS_KEY` | empty | read-only keys for Airflow in S3 mode; empty means the instance role |
+
+The `OIDC_*` and `KEYCLOAK_*` variables of the Keycloak sign-in are set by
+`docker-compose.sso.yml`, see [Sign-in through Keycloak (SSO)](#sign-in-through-keycloak-sso).
 
 Make `PIPELINE_API_TOKEN` and `AIRFLOW_ADMIN_PASSWORD` with
 `python -c "import secrets; print(secrets.token_urlsafe(32))"`, one per variable.
@@ -271,11 +280,21 @@ AWS_S3_REGION_NAME=eu-central-1
 
 The keys can be left out when the app runs on EC2 with an IAM role: boto3 picks
 up temporary credentials from the instance metadata. To exercise S3 mode locally
-without a cloud, use localstack:
+without a cloud, use localstack. Add to the three lines above:
 
 ```bash
-docker compose --profile s3 up --build
-# additionally in .env: AWS_S3_ENDPOINT_URL=http://localstack:4566
+# in .env; localstack takes any keys
+AWS_S3_ENDPOINT_URL=http://localstack:4566
+AWS_S3_ADDRESSING_STYLE=path
+AWS_ACCESS_KEY_ID=test
+AWS_SECRET_ACCESS_KEY=test
+```
+
+Then start the stack and make the bucket (localstack forgets it on `down`):
+
+```bash
+docker compose --profile s3 up -d --build
+docker compose exec localstack awslocal s3 mb s3://your-bucket-name --region eu-central-1
 ```
 
 ### Security
@@ -284,7 +303,7 @@ docker compose --profile s3 up --build
 | --- | --- |
 | Path traversal | `files/paths.py`: `..`, absolute paths, drive letters and null bytes are rejected before the storage is touched, and the answer is 400 |
 | Symlink leading out | the local storage additionally compares the already resolved path with the root |
-| File names | separators, control characters and names reserved by Windows are forbidden, and length is capped at 120 characters |
+| File names | separators, control characters and names reserved by Windows are forbidden, and length is capped at 120 characters. An upload whose name has no letter or digit before the extension (`!!!.csv`) is refused with a message, and nothing from that batch is saved |
 | Size | a per-file limit enforced while the file arrives: `files/uploads.py` stops reading a file once it passes the limit, so an oversized upload never reaches the disk. A total-storage limit is checked before saving; it is a soft limit (no lock), so uploads at the very same moment can overshoot it by one batch each. Both come from the environment |
 | Dangerous extensions | a download always carries `Content-Disposition: attachment` plus `X-Content-Type-Options: nosniff`, so the browser never executes an `.html` or an `.svg` |
 | Overwriting | a file with an existing name is not silently overwritten but answered with an error |
@@ -853,14 +872,14 @@ python manage.py runserver 127.0.0.1:8000
 
 ```
 e2e/
-├── pytest.ini         base URL, trace/screenshot/video kept for failed tests
+├── pytest.ini         trace/screenshot/video kept for failed tests
 ├── requirements.txt   pytest + pytest-playwright
 ├── config.py          base URL, demo accounts, size limit (all from env)
 ├── conftest.py        signed-in tabs, a fresh user per test, a workspace
 │                      folder per file test, cleanup after each test
 ├── helpers.py         unique names, sign-in, sending a form straight to the server
-├── pages/             Page Objects: login, home, users, roles, audit, files
-├── docs/test-cases.md TC-01 … TC-60, the description of every scenario
+├── pages/             Page Objects, one per page of the app, and the Keycloak form
+├── docs/test-cases.md TC-01 … TC-67, the description of every scenario
 ├── tools/             test_cases.json (the source of the cases) and a script that
 │                      writes docs/test-cases.md or opens "Test case" issues:
 │                      cd e2e && python tools/create_test_case_issues.py --markdown
@@ -872,6 +891,7 @@ e2e/
     ├── test_folders.py   create, nest, breadcrumbs, duplicates, delete
     ├── test_files.py     upload, rename, download, delete, the size limit
     ├── test_grouping.py  the grouping page: columns of the file, saving, changing
+    ├── test_results.py   the Results page before Airflow has processed the file
     ├── test_sso.py       the Keycloak form, single sign-on and sign-out (E2E_AUTH=keycloak)
     └── test_ad.py        Active Directory people signing in through Keycloak (E2E_AUTH=ad)
 ```
@@ -925,7 +945,7 @@ python manage.py makemigrations --check --dry-run   # catches forgotten migratio
 ## CI/CD
 
 `.github/workflows/ci.yml` runs on every push to `main`, on every pull request
-and from the button (`workflow_dispatch`). Six jobs:
+and from the button (`workflow_dispatch`). Seven jobs:
 
 | Job | What it does |
 | --- | --- |
@@ -934,6 +954,7 @@ and from the button (`workflow_dispatch`). Six jobs:
 | **Tests** | a matrix of Python 3.12 and 3.13, a real PostgreSQL 16 service container, `pytest --cov --cov-fail-under=90`, coverage report in the artifacts |
 | **docker compose up** | starts the stack the way production does and checks the 302 for anonymous visitors on `/manage/` and `/files/`, an admin sign-in, and that the roles are seeded |
 | **E2E (Playwright)** | starts the same stack, installs chromium, runs `pytest e2e` four times — local storage, S3 (localstack), sign-in through Keycloak, Active Directory behind Keycloak — and on failure keeps traces, screenshots and videos as an artifact |
+| **Airflow DAGs** | starts the `airflow` service and checks that `airflow dags list-import-errors` is empty and `watch_uploads` is listed |
 | **Publish to GHCR** | waits for a green smoke and E2E; for `main` and `v*` tags only: builds the image and pushes it to `ghcr.io/<owner>/<repo>` with the `latest`, `sha-…` and semver tags. Uses the built-in `GITHUB_TOKEN`, so no secrets to configure |
 
 CD goes as far as publishing the image: after that, `docker compose pull &&
@@ -966,7 +987,8 @@ start needs is done by `docker/entrypoint.sh`:
    migration);
 2. `seed_groups` — in case a role was deleted by hand;
 3. `seed_demo_users` — **only if** `SEED_DEMO_USERS=1`;
-4. `collectstatic` — static files for whitenoise;
+4. with SSO on, `link_keycloak_user` and `push_users_to_keycloak` — see the
+   Keycloak section;
 5. `exec` into the command from `CMD`, that is gunicorn.
 
 The flag is on in `docker-compose.yml`, so right after `up` you can sign in as

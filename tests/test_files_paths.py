@@ -10,6 +10,7 @@ from files.paths import (
     join_path,
     normalize_path,
     parent_path,
+    upload_name,
 )
 
 TRAVERSAL_PATHS = [
@@ -219,3 +220,32 @@ def test_a_part_that_sorts_before_dots_is_kept():
 def test_spaces_around_a_folder_name_do_not_make_another_folder():
     assert normalize_path("docs /2024 ") == "docs/2024"
     assert normalize_path("0 /") == normalize_path("0") == "0"
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("my sales.csv", "my_sales.csv"),
+        ("C:\\docs\\report.txt", "report.txt"),
+        ("docs/report.txt", "report.txt"),
+        ("отчёт №1.txt", "отчёт_1.txt"),
+        (".gitignore", "gitignore"),
+    ],
+)
+def test_upload_name_is_the_name_the_file_gets(raw, expected):
+    assert upload_name(raw) == expected
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        "!!!",
+        "!!!.csv",
+        "\N{SLIGHTLY SMILING FACE}.txt",
+        # Without the emoji it is a name reserved by Windows.
+        "\N{SLIGHTLY SMILING FACE}CON.txt",
+    ],
+)
+def test_upload_name_with_nothing_usable_left_is_rejected(raw):
+    with pytest.raises(SuspiciousFileOperation):
+        upload_name(raw)

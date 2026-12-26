@@ -152,6 +152,25 @@ def test_upload_several_files_at_once(user_client):
 
 
 @pytest.mark.django_db
+@pytest.mark.parametrize("bad_name", ["!!!", "\N{SLIGHTLY SMILING FACE}.txt"])
+def test_upload_with_an_unusable_name_saves_nothing_and_says_why(user_client, bad_name):
+    """A good file sent along is not saved in silence next to an error page."""
+    files = [SimpleUploadedFile("ok.txt", b"1"), SimpleUploadedFile(bad_name, b"2")]
+
+    response = user_client.post(
+        reverse("files:upload"), {"path": "", "files": files}, follow=True
+    )
+
+    assert response.status_code == 200
+    assert response.context["entries"] == []
+    messages = [str(message) for message in response.context["messages"]]
+    assert messages == [
+        f"File {bad_name}: The name needs at least one letter or digit "
+        "before the extension."
+    ]
+
+
+@pytest.mark.django_db
 def test_upload_over_the_limit_is_refused(user_client, settings):
     settings.FILE_MANAGER = {**settings.FILE_MANAGER, "MAX_FILE_SIZE": 10}
     payload = SimpleUploadedFile("big.bin", b"x" * 50)

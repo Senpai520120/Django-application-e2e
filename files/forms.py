@@ -10,7 +10,7 @@ from django.core.exceptions import SuspiciousFileOperation
 from django.template.defaultfilters import filesizeformat
 from django.utils.translation import gettext_lazy as _
 
-from files.paths import MAX_NAME_LENGTH, clean_name, normalize_path
+from files.paths import MAX_NAME_LENGTH, clean_name, normalize_path, upload_name
 from files.pipeline import AGGREGATIONS, MAX_AGGREGATIONS, NUMERIC_ONLY, is_numeric
 
 
@@ -106,9 +106,9 @@ class UploadForm(forms.Form):
                     _("File %(name)s is larger than the allowed %(limit)s.")
                     % {"name": item.name, "limit": filesizeformat(limit)}
                 )
-            # The name comes from the browser and may carry a whole path.
+            # Every name is checked before the view saves the first file.
             try:
-                clean_name(item.name.rsplit("/", 1)[-1].rsplit("\\", 1)[-1])
+                upload_name(item.name)
             except SuspiciousFileOperation as error:
                 raise forms.ValidationError(
                     _("File %(name)s: %(error)s") % {"name": item.name, "error": error}
