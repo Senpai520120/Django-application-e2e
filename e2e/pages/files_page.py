@@ -66,8 +66,12 @@ class FilesPage(BasePage):
         self.submit(self.upload_button)
 
     def start_delete(self, name: str) -> None:
-        """Click "Delete" next to an entry. A confirmation page opens."""
-        self.page.get_by_role("link", name=f"Delete {name}").click()
+        """Click "Delete" next to an entry. A confirmation page opens.
+
+        exact=True: without it "Delete a" would also match "Delete a2",
+        and the wrong entry could be deleted.
+        """
+        self.page.get_by_role("link", name=f"Delete {name}", exact=True).click()
 
     def delete(self, name: str) -> None:
         """Delete an entry and confirm."""
@@ -87,7 +91,7 @@ class FilesPage(BasePage):
         return self.entry_row(name).get_by_test_id("grouping-status")
 
     def rename(self, name: str, new_name: str) -> None:
-        self.page.get_by_role("link", name=f"Rename {name}").click()
+        self.page.get_by_role("link", name=f"Rename {name}", exact=True).click()
         self.new_name_input.fill(new_name)
         self.submit(self.save_button)
 
