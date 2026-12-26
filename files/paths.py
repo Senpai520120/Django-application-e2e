@@ -9,6 +9,7 @@ import re
 import unicodedata
 
 from django.core.exceptions import SuspiciousFileOperation
+from django.utils.text import get_valid_filename
 
 MAX_NAME_LENGTH = 120
 
@@ -70,6 +71,27 @@ def clean_name(name: str) -> str:
         )
 
     return name
+
+
+def upload_name(raw: str) -> str:
+    """The name an uploaded file is stored under: "my sales.csv" -> "my_sales.csv".
+
+    The browser may send a whole path; only its last part counts. Django's
+    get_valid_filename drops what is not a letter, a digit, "_", "-" or ".",
+    so "!!!.csv" would become a file called just "csv". Such a name is
+    rejected: the user picks a better one instead of losing the extension.
+    """
+    name = clean_name(raw.rsplit("/", 1)[-1].rsplit("\\", 1)[-1])
+    # An added letter keeps get_valid_filename from failing on "!!!" with a
+    # message of its own; clean_name never leaves a leading dot, so one here
+    # means that nothing stood before the extension.
+    valid = get_valid_filename(f"x{name}")[1:]
+    if not valid or valid.startswith("."):
+        raise SuspiciousFileOperation(
+            "The name needs at least one letter or digit before the extension."
+        )
+    # Again: what is left may be a reserved name.
+    return clean_name(valid)
 
 
 def normalize_path(path: str | None) -> str:
