@@ -4,7 +4,7 @@ Opens by itself after a single table file is uploaded, or from the
 "Grouping" link next to a table file in the list.
 """
 
-from playwright.sync_api import Page
+from playwright.sync_api import Locator, Page
 
 from pages.base_page import BasePage
 
@@ -12,7 +12,7 @@ from pages.base_page import BasePage
 class GroupingPage(BasePage):
     path = "/files/grouping/"
 
-    def __init__(self, page: Page):
+    def __init__(self, page: Page) -> None:
         super().__init__(page)
         # "Grouping: sales.csv"
         self.heading = page.get_by_role("heading", name="Grouping:")
@@ -21,11 +21,11 @@ class GroupingPage(BasePage):
         self.save_button = page.get_by_role("button", name="Save and process")
         self.error_messages = page.get_by_role("alert")
 
-    def group_by(self, column: str):
+    def group_by(self, column: str) -> Locator:
         """The radio button that picks the column to group by."""
         return self.page.get_by_label(f"Group by {column}", exact=True)
 
-    def aggregation(self, op: str, column: str):
+    def aggregation(self, op: str, column: str) -> Locator:
         """The checkbox of one op for one column, for example sum of clicks.
 
         A text column has no checkbox for sum, avg, min and max at all.
@@ -40,4 +40,4 @@ class GroupingPage(BasePage):
         self.group_by(group_by).check()
         for op, column in aggregations:
             self.aggregation(op, column).check()
-        self.submit(self.save_button)
+        self.click_and_load(self.save_button)

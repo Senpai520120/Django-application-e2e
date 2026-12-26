@@ -5,15 +5,10 @@ import re
 from playwright.sync_api import Page, expect
 
 import config
-from helpers import local_sign_in_only, send_form
+from config import User
+from helpers import ACCESS_DENIED, local_sign_in_only, send_form
 from pages.home_page import HomePage
-from pages.user_roles_page import UserRolesPage
 from pages.users_page import UsersPage
-
-# The page Django shows when the permission check says "no".
-# A missing CSRF token also gives 403, but with a different page,
-# so checking this text proves which check refused the request.
-ACCESS_DENIED = "403 — access denied"
 
 
 def test_08_regular_user_gets_403_on_admin_panel(user_page: Page):
@@ -60,8 +55,8 @@ def test_35_regular_user_cannot_change_roles_by_direct_request(
     """
     users_page = UsersPage(admin_browser).open()
     user_id = users_page.user_id(config.REGULAR_USER.username)
-    users_page.open_roles_of(config.REGULAR_USER.username)
-    admin_role_id = UserRolesPage(admin_browser).role_id("admin")
+    roles_form = users_page.open_roles_of(config.REGULAR_USER.username)
+    admin_role_id = roles_form.role_id("admin")
 
     response = send_form(
         user_page, f"/manage/users/{user_id}/roles/", {"groups": admin_role_id}
@@ -77,7 +72,7 @@ def test_35_regular_user_cannot_change_roles_by_direct_request(
 
 
 def test_36_regular_user_cannot_deactivate_user_by_direct_request(
-    user_page: Page, admin_browser: Page, new_user
+    user_page: Page, admin_browser: Page, new_user: User
 ):
     """TC-36: the server refuses to switch a user off when a regular user asks."""
     users_page = UsersPage(admin_browser).open()

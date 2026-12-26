@@ -1,6 +1,8 @@
 """Small helpers shared by fixtures and tests."""
 
 import uuid
+from collections.abc import Callable
+from pathlib import Path
 
 import pytest
 from playwright.sync_api import APIResponse, Page
@@ -19,6 +21,14 @@ local_sign_in_only = pytest.mark.skipif(
 # CSRF_COOKIE_NAME of the app (config/settings.py): not Django's "csrftoken",
 # so another Django app on the same host does not overwrite it.
 CSRF_COOKIE = "users_roles_csrftoken"
+
+# The page Django shows when the permission check says "no".
+# A missing CSRF token also gives 403, but with a different page,
+# so checking this text proves which check refused the request.
+ACCESS_DENIED = "403 — access denied"
+
+# What the make_file fixture gives a test: a function (name, content) -> path.
+MakeFile = Callable[..., Path]
 
 
 def unique_name(prefix: str) -> str:

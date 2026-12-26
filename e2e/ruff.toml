@@ -2,5 +2,14 @@
 # (here `config` is e2e/config.py, not the Django project package).
 extend = "../pyproject.toml"
 
+[lint]
+# Type hints on every function: the editor then completes the methods of a page
+# object, also of one that another page object returns.
+extend-select = ["ANN"]
+
+[lint.per-file-ignores]
+# "-> None" on every test would add nothing.
+"tests/*" = ["ANN201"]
+
 [lint.isort]
 known-first-party = ["config", "helpers", "pages"]

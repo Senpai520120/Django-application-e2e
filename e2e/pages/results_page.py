@@ -7,12 +7,13 @@ Airflow computed for the file, or why there is nothing to show yet.
 from playwright.sync_api import Page
 
 from pages.base_page import BasePage
+from pages.grouping_page import GroupingPage
 
 
 class ResultsPage(BasePage):
     path = "/files/results/"
 
-    def __init__(self, page: Page):
+    def __init__(self, page: Page) -> None:
         super().__init__(page)
         # "Results: sales.csv"
         self.heading = page.get_by_role("heading", name="Results:")
@@ -24,3 +25,11 @@ class ResultsPage(BasePage):
         self.choose_grouping_link = page.get_by_role("link", name="Choose the grouping")
         self.table = page.get_by_test_id("results-table")
         self.back_link = page.get_by_role("link", name="Back to the folder")
+
+    def choose_grouping(self) -> GroupingPage:
+        self.click_and_load(self.choose_grouping_link)
+        return GroupingPage(self.page)
+
+    def go_back(self) -> None:
+        """Back to the folder the file is in."""
+        self.click_and_load(self.back_link)

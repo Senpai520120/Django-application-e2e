@@ -14,14 +14,16 @@ A fixture with `yield` works in two halves: the code before `yield` prepares,
 the test runs, then the code after `yield` cleans up, even if the test failed.
 """
 
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
 from playwright.sync_api import Page, expect
+from pytest_playwright.pytest_playwright import CreateContextCallback
 
 import config
 from config import User
-from helpers import sign_in, unique_name
+from helpers import MakeFile, sign_in, unique_name
 from pages.files_page import FilesPage
 from pages.user_create_page import UserCreatePage
 from pages.users_page import UsersPage
@@ -30,7 +32,7 @@ from pages.users_page import UsersPage
 
 
 @pytest.fixture(scope="session")
-def base_url(pytestconfig) -> str:
+def base_url(pytestconfig: pytest.Config) -> str:
     """Where page.goto("/files/") goes: --base-url if given, else BASE_URL."""
     return pytestconfig.getoption("base_url") or config.BASE_URL
 
@@ -51,7 +53,7 @@ def user_page(page: Page) -> Page:
 
 
 @pytest.fixture
-def admin_browser(new_context) -> Page:
+def admin_browser(new_context: CreateContextCallback) -> Page:
     """A second, separate browser signed in as demo_admin.
 
     For tests where the test's own tab is signed in as somebody else:
@@ -65,7 +67,7 @@ def admin_browser(new_context) -> Page:
 
 
 @pytest.fixture
-def new_user(admin_browser: Page):
+def new_user(admin_browser: Page) -> Iterator[User]:
     """Create a brand-new user through the panel, give it to the test.
 
     Why not use demo_user? If a test changes demo_user and then fails,
@@ -88,7 +90,7 @@ def new_user(admin_browser: Page):
 
 
 @pytest.fixture
-def username_to_create(admin_browser: Page):
+def username_to_create(admin_browser: Page) -> Iterator[str]:
     """A unique name for a user the test creates itself, switched off after it."""
     username = unique_name("user")
 
@@ -117,7 +119,7 @@ def files_page(admin_page: Page) -> FilesPage:
 
 
 @pytest.fixture
-def workspace(files_page: FilesPage):
+def workspace(files_page: FilesPage) -> Iterator[str]:
     """An empty folder of this test's own, already opened.
 
     Every file test works inside its own folder, so tests never see each
@@ -137,7 +139,7 @@ def workspace(files_page: FilesPage):
 
 
 @pytest.fixture
-def make_file(tmp_path: Path):
+def make_file(tmp_path: Path) -> MakeFile:
     """Write a text file to a temporary folder and return its path.
 
     `tmp_path` is a built-in pytest fixture: a fresh temporary folder
