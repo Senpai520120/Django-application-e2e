@@ -2,15 +2,16 @@
 
 import re
 
-from playwright.sync_api import Page
+from playwright.sync_api import Locator, Page
 
 from pages.base_page import BasePage
+from pages.user_roles_page import UserRolesPage
 
 
 class UsersPage(BasePage):
     path = "/manage/"
 
-    def __init__(self, page: Page):
+    def __init__(self, page: Page) -> None:
         super().__init__(page)
         self.heading = page.get_by_role("heading", name="Users")
         self.search_input = page.get_by_role("searchbox")
@@ -28,26 +29,24 @@ class UsersPage(BasePage):
         "this badge is gone") could run against the old, unfiltered list.
         """
         self.search_input.fill(text)
-        self.submit(self.search_button)
+        self.click_and_load(self.search_button)
 
-    def row(self, username: str):
-        """The table row of one user.
+    def row(self, username: str) -> Locator:
+        """The table row of one user."""
+        return self.rows_with(username)
 
-        We look for the row that has a cell with exactly this username,
-        so "demo_user" does not also match "demo_user01".
-        """
-        return self.page.get_by_role("row").filter(
-            has=self.page.get_by_role("cell", name=username, exact=True)
-        )
-
-    def role_badge(self, username: str, role: str):
+    def role_badge(self, username: str, role: str) -> Locator:
         """A role name shown in the user's row, for example "admin"."""
         return self.row(username).get_by_text(role, exact=True)
 
-    def open_roles_of(self, username: str) -> None:
+    def roles_link(self, username: str) -> Locator:
+        return self.row(username).get_by_role("link", name="Roles")
+
+    def open_roles_of(self, username: str) -> UserRolesPage:
         """Find the user and click "Roles" in their row."""
         self.search(username)
-        self.row(username).get_by_role("link", name="Roles").click()
+        self.click_and_load(self.roles_link(username))
+        return UserRolesPage(self.page)
 
     def user_id(self, username: str) -> str:
         """The user's number in the database, read from their "Roles" link.
@@ -56,18 +55,17 @@ class UsersPage(BasePage):
         ending the same way), so we take the number after "/users/".
         """
         self.search(username)
-        link = self.row(username).get_by_role("link", name="Roles")
-        href = link.get_attribute("href") or ""
+        href = self.roles_link(username).get_attribute("href") or ""
         match = re.search(r"/users/(\d+)/", href)
         assert match, f"no user id in the Roles link of {username}: {href!r}"
         return match.group(1)
 
-    def deactivate_button(self, username: str):
+    def deactivate_button(self, username: str) -> Locator:
         return self.row(username).get_by_role("button", name="Deactivate")
 
     def deactivate(self, username: str) -> None:
         """Click "Deactivate" in the user's row and wait for the server."""
-        self.submit(self.deactivate_button(username))
+        self.click_and_load(self.deactivate_button(username))
 
-    def activate_button(self, username: str):
+    def activate_button(self, username: str) -> Locator:
         return self.row(username).get_by_role("button", name="Activate")

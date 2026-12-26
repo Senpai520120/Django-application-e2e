@@ -8,7 +8,7 @@ from pages.base_page import BasePage
 class LoginPage(BasePage):
     path = "/login/"
 
-    def __init__(self, page: Page):
+    def __init__(self, page: Page) -> None:
         super().__init__(page)
         self.heading = page.get_by_role("heading", name="Sign in")
         self.username_input = page.get_by_label("Username")
@@ -26,4 +26,4 @@ class LoginPage(BasePage):
     def sign_in(self, username: str, password: str) -> None:
         self.username_input.fill(username)
         self.password_input.fill(password)
-        self.submit(self.sign_in_button)
+        self.click_and_load(self.sign_in_button)

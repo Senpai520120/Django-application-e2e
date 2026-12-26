@@ -11,8 +11,8 @@ import pytest
 from playwright.sync_api import expect
 
 import config
+from helpers import MakeFile
 from pages.files_page import FilesPage
-from pages.grouping_page import GroupingPage
 
 pytestmark = pytest.mark.skipif(
     not config.GROUPING, reason="the app under test has no PIPELINE_API_TOKEN"
@@ -26,11 +26,12 @@ SEO = (
 )
 
 
-def test_61_table_upload_opens_its_columns(files_page: FilesPage, workspace, make_file):
+def test_61_table_upload_opens_its_columns(
+    files_page: FilesPage, workspace: str, make_file: MakeFile
+):
     """TC-61: a CSV upload opens the grouping page with its columns; no sum for text."""
-    files_page.upload(make_file("seo.csv", SEO))
+    grouping = files_page.upload_table(make_file("seo.csv", SEO))
 
-    grouping = GroupingPage(files_page.page)
     expect(grouping.heading).to_have_text("Grouping: seo.csv")
     expect(grouping.status_message).to_contain_text("Uploaded files: 1.")
     expect(grouping.column_names).to_have_text(
@@ -44,14 +45,12 @@ def test_61_table_upload_opens_its_columns(files_page: FilesPage, workspace, mak
 
 
 def test_62_saved_grouping_shows_in_the_list_and_reopens(
-    files_page: FilesPage, workspace, make_file
+    files_page: FilesPage, workspace: str, make_file: MakeFile
 ):
     """TC-62: the chosen column and math are confirmed, listed and shown again."""
-    files_page.upload(make_file("seo.csv", SEO))
+    grouping = files_page.upload_table(make_file("seo.csv", SEO))
 
-    GroupingPage(files_page.page).choose(
-        "device", ("sum", "clicks"), ("avg", "impressions")
-    )
+    grouping.choose("device", ("sum", "clicks"), ("avg", "impressions"))
 
     expect(files_page.status_message).to_contain_text(
         "seo.csv will be grouped by device with sum(clicks), avg(impressions)"
@@ -60,21 +59,21 @@ def test_62_saved_grouping_shows_in_the_list_and_reopens(
     expect(files_page.grouping_status("seo.csv")).to_contain_text(
         "by device, sum(clicks), avg(impressions)"
     )
-    files_page.submit(files_page.grouping_link("seo.csv"))
-    grouping = GroupingPage(files_page.page)
+    grouping = files_page.open_grouping("seo.csv")
     expect(grouping.group_by("device")).to_be_checked()
     expect(grouping.aggregation("sum", "clicks")).to_be_checked()
     expect(grouping.aggregation("avg", "impressions")).to_be_checked()
     expect(grouping.aggregation("max", "clicks")).not_to_be_checked()
 
 
-def test_63_grouping_can_be_changed_later(files_page: FilesPage, workspace, make_file):
+def test_63_grouping_can_be_changed_later(
+    files_page: FilesPage, workspace: str, make_file: MakeFile
+):
     """TC-63: the Grouping link changes the choice without uploading again."""
-    files_page.upload(make_file("seo.csv", SEO))
-    GroupingPage(files_page.page).choose("device", ("sum", "clicks"))
+    grouping = files_page.upload_table(make_file("seo.csv", SEO))
+    grouping.choose("device", ("sum", "clicks"))
 
-    files_page.submit(files_page.grouping_link("seo.csv"))
-    grouping = GroupingPage(files_page.page)
+    grouping = files_page.open_grouping("seo.csv")
     grouping.aggregation("sum", "clicks").uncheck()
     grouping.choose("query", ("max", "impressions"))
 
@@ -83,7 +82,9 @@ def test_63_grouping_can_be_changed_later(files_page: FilesPage, workspace, make
     )
 
 
-def test_64_other_files_and_several_tables(files_page: FilesPage, workspace, make_file):
+def test_64_other_files_and_several_tables(
+    files_page: FilesPage, workspace: str, make_file: MakeFile
+):
     """TC-64: a text file has no grouping; several tables wait in the list."""
     files_page.upload(make_file("notes.txt", "hello"))
     expect(files_page.entry("notes.txt")).to_be_visible()

@@ -8,7 +8,7 @@ from pages.base_page import BasePage
 class AuditPage(BasePage):
     path = "/manage/audit/"
 
-    def __init__(self, page: Page):
+    def __init__(self, page: Page) -> None:
         super().__init__(page)
         self.heading = page.get_by_role("heading", name="Audit: role changes")
 
@@ -18,8 +18,4 @@ class AuditPage(BasePage):
         We look for the record by the user it is about and the action, not
         for the newest one: another test may change a role at the same time.
         """
-        record = self.page.get_by_role("row")
-        for text in (username, action):
-            cell = self.page.get_by_role("cell", name=text, exact=True)
-            record = record.filter(has=cell)
-        return record.get_by_role("cell")
+        return self.rows_with(username, action).get_by_role("cell")

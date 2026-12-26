@@ -4,14 +4,18 @@ Every test gets its own empty folder from the `workspace` fixture
 and works inside it. Test files are made on the fly with `make_file`.
 """
 
+from pathlib import Path
+
 from playwright.sync_api import Page, expect
 
 import config
-from helpers import unique_name
+from helpers import MakeFile, unique_name
 from pages.files_page import FilesPage
 
 
-def test_28_upload_file_with_cyrillic_name(files_page: FilesPage, workspace, make_file):
+def test_28_upload_file_with_cyrillic_name(
+    files_page: FilesPage, workspace: str, make_file: MakeFile
+):
     """TC-28: an uploaded file appears in the list; a non-English name is kept."""
     name = f"{unique_name('отчёт')}.txt"
 
@@ -22,7 +26,9 @@ def test_28_upload_file_with_cyrillic_name(files_page: FilesPage, workspace, mak
     expect(files_page.entry_row(name)).to_contain_text("file")
 
 
-def test_29_upload_several_files_at_once(files_page: FilesPage, workspace, make_file):
+def test_29_upload_several_files_at_once(
+    files_page: FilesPage, workspace: str, make_file: MakeFile
+):
     """TC-29: two files chosen together are both uploaded."""
     first = make_file("first.txt", "one")
     second = make_file("second.txt", "two")
@@ -34,7 +40,9 @@ def test_29_upload_several_files_at_once(files_page: FilesPage, workspace, make_
     expect(files_page.entry("second.txt")).to_be_visible()
 
 
-def test_30_download_returns_same_file(files_page: FilesPage, workspace, make_file):
+def test_30_download_returns_same_file(
+    files_page: FilesPage, workspace: str, make_file: MakeFile
+):
     """TC-30: a downloaded file has the same name and content as the uploaded one."""
     files_page.upload(make_file("download_me.txt", "useful payload"))
 
@@ -44,7 +52,7 @@ def test_30_download_returns_same_file(files_page: FilesPage, workspace, make_fi
     assert download.path().read_text(encoding="utf-8") == "useful payload"
 
 
-def test_31_rename_file(files_page: FilesPage, workspace, make_file):
+def test_31_rename_file(files_page: FilesPage, workspace: str, make_file: MakeFile):
     """TC-31: a renamed file shows only under its new name and keeps its content."""
     files_page.upload(make_file("before.txt", "must survive"))
 
@@ -56,7 +64,9 @@ def test_31_rename_file(files_page: FilesPage, workspace, make_file):
     assert renamed.path().read_text(encoding="utf-8") == "must survive"
 
 
-def test_32_delete_file_after_confirmation(files_page: FilesPage, workspace, make_file):
+def test_32_delete_file_after_confirmation(
+    files_page: FilesPage, workspace: str, make_file: MakeFile
+):
     """TC-32: a file is deleted after confirming."""
     files_page.upload(make_file("delete_me.txt"))
 
@@ -67,7 +77,7 @@ def test_32_delete_file_after_confirmation(files_page: FilesPage, workspace, mak
 
 
 def test_33_file_over_size_limit_is_rejected(
-    files_page: FilesPage, workspace, tmp_path
+    files_page: FilesPage, workspace: str, tmp_path: Path
 ):
     """TC-33: a file one byte bigger than the limit is refused with a clear message."""
     big_file = tmp_path / "too_big.bin"
@@ -80,7 +90,7 @@ def test_33_file_over_size_limit_is_rejected(
 
 
 def test_34_file_with_taken_name_is_not_overwritten(
-    files_page: FilesPage, workspace, tmp_path
+    files_page: FilesPage, workspace: str, tmp_path: Path
 ):
     """TC-34: uploading a file with an existing name keeps the old file."""
     first_version = tmp_path / "v1" / "same_name.txt"
@@ -99,7 +109,7 @@ def test_34_file_with_taken_name_is_not_overwritten(
 
 
 def test_41_file_exactly_at_size_limit_is_accepted(
-    files_page: FilesPage, workspace, tmp_path
+    files_page: FilesPage, workspace: str, tmp_path: Path
 ):
     """TC-41: a file exactly as big as the limit is uploaded.
 

@@ -6,23 +6,21 @@ app's panel. These tests check both halves.
 """
 
 import re
+from collections.abc import Iterator
 from urllib.parse import urlparse
 
 import pytest
 from playwright.sync_api import Page, expect
 
 import config
-from helpers import sign_in, unique_name
+from helpers import ACCESS_DENIED, sign_in, unique_name
 from pages.home_page import HomePage
 from pages.keycloak_login_page import KeycloakLoginPage
-from pages.user_roles_page import UserRolesPage
 from pages.users_page import UsersPage
 
 pytestmark = pytest.mark.skipif(
     not config.SSO, reason="only with E2E_AUTH=keycloak (docker-compose.sso.yml)"
 )
-
-ACCESS_DENIED = "403 — access denied"
 
 
 def test_44_anonymous_user_is_sent_to_keycloak_and_back(page: Page):
@@ -119,28 +117,23 @@ def test_50_new_keycloak_user_gets_the_user_role(page: Page):
 
 
 @pytest.fixture
-def promoted_user_page(page: Page, admin_browser: Page):
+def promoted_user_page(page: Page, admin_browser: Page) -> Iterator[Page]:
     """kc_promoted, signed in once, so the app knows them. Their admin
     role is taken back after the test, so the next run starts the same."""
     sign_in(page, config.KC_PROMOTED)
 
     yield page
 
-    set_admin_role(admin_browser, config.KC_PROMOTED.username, False)
-
-
-def set_admin_role(admin_browser: Page, username: str, on: bool) -> None:
-    UsersPage(admin_browser).open().open_roles_of(username)
-    roles_page = UserRolesPage(admin_browser)
-    roles_page.role_checkbox("admin").set_checked(on)
-    roles_page.save()
+    users_page = UsersPage(admin_browser).open()
+    users_page.open_roles_of(config.KC_PROMOTED.username).revoke("admin")
 
 
 def test_51_role_given_in_the_panel_survives_the_next_sign_in(
     promoted_user_page: Page, admin_browser: Page
 ):
     """TC-51: the next sign-in through Keycloak keeps a role given in the panel."""
-    set_admin_role(admin_browser, config.KC_PROMOTED.username, True)
+    users_page = UsersPage(admin_browser).open()
+    users_page.open_roles_of(config.KC_PROMOTED.username).grant("admin")
 
     HomePage(promoted_user_page).open().sign_out()
     sign_in(promoted_user_page, config.KC_PROMOTED)
