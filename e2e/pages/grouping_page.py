@@ -16,13 +16,10 @@ class GroupingPage(BasePage):
         super().__init__(page)
         # "Grouping: sales.csv"
         self.heading = page.get_by_role("heading", name="Grouping:")
-        # One row per column of the file, in the file's order.
-        self.columns = page.get_by_test_id("column")
+        # The names of the columns of the file, in the order of the file.
+        self.column_names = page.get_by_test_id("column").get_by_role("rowheader")
         self.save_button = page.get_by_role("button", name="Save and process")
         self.error_messages = page.get_by_role("alert")
-
-    def column_names(self) -> list[str]:
-        return self.columns.evaluate_all("rows => rows.map(r => r.dataset.name)")
 
     def group_by(self, column: str):
         """The radio button that picks the column to group by."""

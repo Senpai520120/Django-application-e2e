@@ -38,24 +38,22 @@ def test_30_download_returns_same_file(files_page: FilesPage, workspace, make_fi
     """TC-30: a downloaded file has the same name and content as the uploaded one."""
     files_page.upload(make_file("download_me.txt", "useful payload"))
 
-    # Start waiting for the download first, then click the file name.
-    with files_page.page.expect_download() as download_info:
-        files_page.entry("download_me.txt").click()
-    download = download_info.value
+    download = files_page.download("download_me.txt")
 
     assert download.suggested_filename == "download_me.txt"
-    with open(download.path(), encoding="utf-8") as downloaded:
-        assert downloaded.read() == "useful payload"
+    assert download.path().read_text(encoding="utf-8") == "useful payload"
 
 
 def test_31_rename_file(files_page: FilesPage, workspace, make_file):
-    """TC-31: a renamed file shows only under its new name."""
-    files_page.upload(make_file("before.txt"))
+    """TC-31: a renamed file shows only under its new name and keeps its content."""
+    files_page.upload(make_file("before.txt", "must survive"))
 
     files_page.rename("before.txt", "after.txt")
 
     expect(files_page.entry("after.txt")).to_be_visible()
     expect(files_page.entry("before.txt")).to_have_count(0)
+    renamed = files_page.download("after.txt")
+    assert renamed.path().read_text(encoding="utf-8") == "must survive"
 
 
 def test_32_delete_file_after_confirmation(files_page: FilesPage, workspace, make_file):
@@ -96,10 +94,8 @@ def test_34_file_with_taken_name_is_not_overwritten(
     files_page.upload(second_version)
 
     expect(files_page.status_message).to_contain_text("already exists")
-    with files_page.page.expect_download() as download_info:
-        files_page.entry("same_name.txt").click()
-    with open(download_info.value.path(), encoding="utf-8") as downloaded:
-        assert downloaded.read() == "first version"
+    kept = files_page.download("same_name.txt")
+    assert kept.path().read_text(encoding="utf-8") == "first version"
 
 
 def test_41_file_exactly_at_size_limit_is_accepted(

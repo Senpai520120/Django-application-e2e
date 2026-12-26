@@ -14,13 +14,12 @@ from pages.users_page import UsersPage
 
 
 def test_12_admin_finds_user_by_search(admin_page: Page):
-    """TC-12: searching by username shows that user and hides the others."""
+    """TC-12: searching by username shows that user and nobody else."""
     users_page = UsersPage(admin_page).open()
 
     users_page.search("demo_user05")
 
-    expect(users_page.row("demo_user05")).to_be_visible()
-    expect(users_page.row("demo_user06")).to_have_count(0)
+    expect(users_page.usernames).to_have_text(["demo_user05"])
 
 
 def test_13_admin_creates_user(admin_page: Page, username_to_create):

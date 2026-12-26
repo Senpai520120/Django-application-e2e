@@ -66,4 +66,6 @@ def test_67_only_table_files_have_results(files_page: FilesPage, workspace, make
     """TC-67: a text file has no Results link."""
     files_page.upload(make_file("notes.txt", "hello"))
 
+    # Without the file itself there would be no link either.
+    expect(files_page.entry("notes.txt")).to_be_visible()
     expect(files_page.results_link("notes.txt")).to_have_count(0)

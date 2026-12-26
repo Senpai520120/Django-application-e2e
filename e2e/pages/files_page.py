@@ -3,7 +3,7 @@
 from pathlib import Path
 from urllib.parse import quote
 
-from playwright.sync_api import Page
+from playwright.sync_api import Download, Page
 
 from pages.base_page import BasePage
 
@@ -64,6 +64,13 @@ class FilesPage(BasePage):
         """Upload one or several files from the disk."""
         self.file_input.set_input_files(list(files))
         self.submit(self.upload_button)
+
+    def download(self, name: str) -> Download:
+        """Click a file name and wait until the browser has the file."""
+        # Start waiting for the download first, then click.
+        with self.page.expect_download() as download_info:
+            self.entry(name).click()
+        return download_info.value
 
     def start_delete(self, name: str) -> None:
         """Click "Delete" next to an entry. A confirmation page opens.

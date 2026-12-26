@@ -52,7 +52,7 @@
     "id": "TC-05",
     "title": "Deactivated user cannot sign in",
     "assignment": 14,
-    "preconditions": "Not signed in. Account demo_inactive is switched off",
+    "preconditions": "Not signed in. Account demo_inactive exists and is switched off: an admin sees \"Activate\" in its row",
     "steps": [
       "Open /login/",
       "Enter username demo_inactive and password demo-password-123",
@@ -140,7 +140,7 @@
       "Type demo_user05 in the search field",
       "Click \"Search\""
     ],
-    "expected": "demo_user05 is in the list. Other users, for example demo_user06, are not.",
+    "expected": "demo_user05 is the only user in the list.",
     "autotest": "tests/test_users.py::test_12_admin_finds_user_by_search"
   },
   {
@@ -258,7 +258,7 @@
       "Grant the \"user\" role to the new user",
       "Open /manage/audit/"
     ],
-    "expected": "The newest record shows: who = demo_admin, action = granted, role = user, to whom = the new user.",
+    "expected": "There is one record about the new user: who = demo_admin, action = granted, role = user, to whom = the new user.",
     "autotest": "tests/test_roles.py::test_21_role_change_is_written_to_audit_log"
   },
   {
@@ -381,9 +381,10 @@
     "preconditions": "Signed in. A file is uploaded to the working folder",
     "steps": [
       "Click \"Rename\" next to the file",
-      "Enter a new name and click \"Save\""
+      "Enter a new name and click \"Save\"",
+      "Click the new name to download the file"
     ],
-    "expected": "Only the new name is in the list.",
+    "expected": "Only the new name is in the list. The downloaded file has the same content as before.",
     "autotest": "tests/test_files.py::test_31_rename_file"
   },
   {
@@ -478,7 +479,7 @@
       "Untick \"user\" in the user's roles form and save",
       "Open /manage/audit/"
     ],
-    "expected": "The newest record shows: who = demo_admin, action = revoked, role = user, to whom = the user.",
+    "expected": "There is one \"revoked\" record about the user: who = demo_admin, action = revoked, role = user, to whom = the user.",
     "autotest": "tests/test_roles.py::test_39_role_revoke_is_written_to_audit_log"
   },
   {
@@ -775,7 +776,7 @@
       "Upload notes.txt",
       "Upload a.csv and b.csv together"
     ],
-    "expected": "notes.txt has no \"Grouping\" link. After the second upload the message points to the Grouping links, and both CSV files show \"waiting for a grouping column\".",
+    "expected": "notes.txt is in the list without a \"Grouping\" link. After the second upload the message points to the Grouping links, and both CSV files show \"waiting for a grouping column\".",
     "autotest": "tests/test_grouping.py::test_64_other_files_and_several_tables"
   },
   {
@@ -813,7 +814,7 @@
     "steps": [
       "Upload notes.txt"
     ],
-    "expected": "notes.txt has no \"Results\" link.",
+    "expected": "notes.txt is in the list without a \"Results\" link.",
     "autotest": "tests/test_results.py::test_67_only_table_files_have_results"
   }
 ]

@@ -17,6 +17,9 @@ class UsersPage(BasePage):
         self.search_button = page.get_by_role("button", name="Search")
         self.new_user_link = page.get_by_role("link", name="+ New user")
         self.nothing_found = page.get_by_text("Nothing found.")
+        # The first cell of every row of the list, from top to bottom.
+        # get_by_role("rowgroup") finds <thead> and <tbody>; .last is <tbody>.
+        self.usernames = page.get_by_role("rowgroup").last.locator("td:first-child")
 
     def search(self, text: str) -> None:
         """Search and wait for the filtered list.

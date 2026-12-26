@@ -17,7 +17,7 @@ the test runs, then the code after `yield` cleans up, even if the test failed.
 from pathlib import Path
 
 import pytest
-from playwright.sync_api import Page
+from playwright.sync_api import Page, expect
 
 import config
 from config import User
@@ -77,6 +77,10 @@ def new_user(admin_browser: Page):
     """
     user = User(unique_name("user"), config.NEW_USER_PASSWORD)
     UserCreatePage(admin_browser).open().create_user(user.username, user.password)
+    # Not created? Say so here, not as a confusing failure inside the test.
+    expect(UsersPage(admin_browser).status_message).to_contain_text(
+        f"User {user.username} created."
+    )
 
     yield user
 
@@ -122,6 +126,8 @@ def workspace(files_page: FilesPage):
     folder = unique_name("workspace")
     files_page.create_folder(folder)
     files_page.open_folder(folder)
+    # Not opened? Then the test would leave its files in the root folder.
+    expect(files_page.current_folder).to_have_text(folder)
 
     yield folder
 
