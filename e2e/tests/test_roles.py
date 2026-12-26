@@ -1,5 +1,7 @@
 """Admin panel: granting and revoking roles, the audit log, the roles page."""
 
+import re
+
 from playwright.sync_api import Page, expect
 
 import config
@@ -7,6 +9,9 @@ from pages.audit_page import AuditPage
 from pages.roles_page import RolesPage
 from pages.user_roles_page import UserRolesPage
 from pages.users_page import UsersPage
+
+# The "When" column of the audit log, for example "26.12.2026 12:51".
+DATE_AND_TIME = re.compile(r"^\d{2}\.\d{2}\.\d{4} \d{2}:\d{2}$")
 
 
 def test_17_admin_grants_admin_role(admin_page: Page, new_user):
@@ -32,12 +37,16 @@ def test_18_admin_revokes_role(admin_page: Page, new_user):
     roles_form = UserRolesPage(admin_page)
     roles_form.role_checkbox("user").check()
     roles_form.save()
+    # The role must be there first, or its absence below would prove nothing.
+    users_page.search(new_user.username)
+    expect(users_page.role_badge(new_user.username, "user")).to_be_visible()
 
     users_page.open_roles_of(new_user.username)
     roles_form.role_checkbox("user").uncheck()
     roles_form.save()
 
     users_page.search(new_user.username)
+    expect(users_page.row(new_user.username)).to_be_visible()
     expect(users_page.role_badge(new_user.username, "user")).to_have_count(0)
 
 
@@ -51,6 +60,7 @@ def test_19_cancel_on_roles_form_changes_nothing(admin_page: Page, new_user):
     roles_form.cancel_link.click()
 
     users_page.search(new_user.username)
+    expect(users_page.row(new_user.username)).to_be_visible()
     expect(users_page.role_badge(new_user.username, "admin")).to_have_count(0)
 
 
@@ -81,10 +91,9 @@ def test_21_role_change_is_written_to_audit_log(admin_page: Page, new_user):
 
     audit_page = AuditPage(admin_page).open()
 
-    expect(audit_page.newest_record_cell(config.ADMIN.username)).to_be_visible()
-    expect(audit_page.newest_record_cell("granted")).to_be_visible()
-    expect(audit_page.newest_record_cell("user")).to_be_visible()
-    expect(audit_page.newest_record_cell(new_user.username)).to_be_visible()
+    expect(audit_page.record_cells(new_user.username, "granted")).to_have_text(
+        [DATE_AND_TIME, config.ADMIN.username, "granted", "user", new_user.username]
+    )
 
 
 def test_22_roles_page_counts_new_member(admin_page: Page, new_user):
@@ -115,7 +124,6 @@ def test_39_role_revoke_is_written_to_audit_log(admin_page: Page, new_user):
     roles_form.save()
 
     audit_page = AuditPage(admin_page).open()
-    expect(audit_page.newest_record_cell(config.ADMIN.username)).to_be_visible()
-    expect(audit_page.newest_record_cell("revoked")).to_be_visible()
-    expect(audit_page.newest_record_cell("user")).to_be_visible()
-    expect(audit_page.newest_record_cell(new_user.username)).to_be_visible()
+    expect(audit_page.record_cells(new_user.username, "revoked")).to_have_text(
+        [DATE_AND_TIME, config.ADMIN.username, "revoked", "user", new_user.username]
+    )

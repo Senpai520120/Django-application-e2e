@@ -71,6 +71,7 @@ def test_35_regular_user_cannot_change_roles_by_direct_request(
     assert ACCESS_DENIED in response.text()
     users_page.open()
     users_page.search(config.REGULAR_USER.username)
+    expect(users_page.row(config.REGULAR_USER.username)).to_be_visible()
     admin_badge = users_page.role_badge(config.REGULAR_USER.username, "admin")
     expect(admin_badge).to_have_count(0)
 

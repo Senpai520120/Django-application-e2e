@@ -33,7 +33,9 @@ def test_61_table_upload_opens_its_columns(files_page: FilesPage, workspace, mak
     grouping = GroupingPage(files_page.page)
     expect(grouping.heading).to_have_text("Grouping: seo.csv")
     expect(grouping.status_message).to_contain_text("Uploaded files: 1.")
-    assert grouping.column_names() == ["query", "device", "clicks", "impressions"]
+    expect(grouping.column_names).to_have_text(
+        ["query", "device", "clicks", "impressions"]
+    )
     # The first text column is the suggestion.
     expect(grouping.group_by("query")).to_be_checked()
     expect(grouping.aggregation("sum", "clicks")).to_be_visible()
@@ -84,6 +86,7 @@ def test_63_grouping_can_be_changed_later(files_page: FilesPage, workspace, make
 def test_64_other_files_and_several_tables(files_page: FilesPage, workspace, make_file):
     """TC-64: a text file has no grouping; several tables wait in the list."""
     files_page.upload(make_file("notes.txt", "hello"))
+    expect(files_page.entry("notes.txt")).to_be_visible()
     expect(files_page.grouping_link("notes.txt")).to_have_count(0)
 
     files_page.upload(make_file("a.csv", SEO), make_file("b.csv", SEO))

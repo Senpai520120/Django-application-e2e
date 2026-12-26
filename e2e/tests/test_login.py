@@ -9,6 +9,7 @@ from helpers import local_sign_in_only
 from pages.files_page import FilesPage
 from pages.home_page import HomePage
 from pages.login_page import LoginPage
+from pages.users_page import UsersPage
 
 
 @local_sign_in_only
@@ -63,8 +64,13 @@ def test_04_unknown_username_gets_the_same_error(page: Page):
 
 
 @local_sign_in_only
-def test_05_deactivated_user_cannot_sign_in(page: Page):
+def test_05_deactivated_user_cannot_sign_in(page: Page, admin_browser: Page):
     """TC-05: a switched-off user cannot sign in."""
+    # An account that does not exist gets the same error, so first make sure
+    # this one exists and is switched off.
+    users_page = UsersPage(admin_browser).open()
+    users_page.search(config.INACTIVE_USER.username)
+    expect(users_page.activate_button(config.INACTIVE_USER.username)).to_be_visible()
     login_page = LoginPage(page).open()
 
     login_page.sign_in(config.INACTIVE_USER.username, config.INACTIVE_USER.password)

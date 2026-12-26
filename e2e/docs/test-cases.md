@@ -67,7 +67,7 @@ Generated from `tools/test_cases.json` by `python tools/create_test_case_issues.
 
 **Assignment:** #14 Users & Roles
 
-**Preconditions:** Not signed in. Account demo_inactive is switched off
+**Preconditions:** Not signed in. Account demo_inactive exists and is switched off: an admin sees "Activate" in its row
 
 **Steps:**
 
@@ -178,7 +178,7 @@ Generated from `tools/test_cases.json` by `python tools/create_test_case_issues.
 2. Type demo_user05 in the search field
 3. Click "Search"
 
-**Expected result:** demo_user05 is in the list. Other users, for example demo_user06, are not.
+**Expected result:** demo_user05 is the only user in the list.
 
 **Automated test:** `tests/test_users.py::test_12_admin_finds_user_by_search`
 
@@ -323,7 +323,7 @@ Generated from `tools/test_cases.json` by `python tools/create_test_case_issues.
 1. Grant the "user" role to the new user
 2. Open /manage/audit/
 
-**Expected result:** The newest record shows: who = demo_admin, action = granted, role = user, to whom = the new user.
+**Expected result:** There is one record about the new user: who = demo_admin, action = granted, role = user, to whom = the new user.
 
 **Automated test:** `tests/test_roles.py::test_21_role_change_is_written_to_audit_log`
 
@@ -477,8 +477,9 @@ Generated from `tools/test_cases.json` by `python tools/create_test_case_issues.
 
 1. Click "Rename" next to the file
 2. Enter a new name and click "Save"
+3. Click the new name to download the file
 
-**Expected result:** Only the new name is in the list.
+**Expected result:** Only the new name is in the list. The downloaded file has the same content as before.
 
 **Automated test:** `tests/test_files.py::test_31_rename_file`
 
@@ -597,7 +598,7 @@ Generated from `tools/test_cases.json` by `python tools/create_test_case_issues.
 1. Untick "user" in the user's roles form and save
 2. Open /manage/audit/
 
-**Expected result:** The newest record shows: who = demo_admin, action = revoked, role = user, to whom = the user.
+**Expected result:** There is one "revoked" record about the user: who = demo_admin, action = revoked, role = user, to whom = the user.
 
 **Automated test:** `tests/test_roles.py::test_39_role_revoke_is_written_to_audit_log`
 
@@ -966,7 +967,7 @@ Generated from `tools/test_cases.json` by `python tools/create_test_case_issues.
 1. Upload notes.txt
 2. Upload a.csv and b.csv together
 
-**Expected result:** notes.txt has no "Grouping" link. After the second upload the message points to the Grouping links, and both CSV files show "waiting for a grouping column".
+**Expected result:** notes.txt is in the list without a "Grouping" link. After the second upload the message points to the Grouping links, and both CSV files show "waiting for a grouping column".
 
 **Automated test:** `tests/test_grouping.py::test_64_other_files_and_several_tables`
 
@@ -1013,6 +1014,6 @@ Generated from `tools/test_cases.json` by `python tools/create_test_case_issues.
 
 1. Upload notes.txt
 
-**Expected result:** notes.txt has no "Results" link.
+**Expected result:** notes.txt is in the list without a "Results" link.
 
 **Automated test:** `tests/test_results.py::test_67_only_table_files_have_results`

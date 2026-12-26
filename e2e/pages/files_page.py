@@ -3,7 +3,7 @@
 from pathlib import Path
 from urllib.parse import quote
 
-from playwright.sync_api import Page
+from playwright.sync_api import Download, Page
 
 from pages.base_page import BasePage
 
@@ -65,9 +65,20 @@ class FilesPage(BasePage):
         self.file_input.set_input_files(list(files))
         self.submit(self.upload_button)
 
+    def download(self, name: str) -> Download:
+        """Click a file name and wait until the browser has the file."""
+        # Start waiting for the download first, then click.
+        with self.page.expect_download() as download_info:
+            self.entry(name).click()
+        return download_info.value
+
     def start_delete(self, name: str) -> None:
-        """Click "Delete" next to an entry. A confirmation page opens."""
-        self.page.get_by_role("link", name=f"Delete {name}").click()
+        """Click "Delete" next to an entry. A confirmation page opens.
+
+        exact=True: without it "Delete a" would also match "Delete a2",
+        and the wrong entry could be deleted.
+        """
+        self.page.get_by_role("link", name=f"Delete {name}", exact=True).click()
 
     def delete(self, name: str) -> None:
         """Delete an entry and confirm."""
@@ -87,7 +98,7 @@ class FilesPage(BasePage):
         return self.entry_row(name).get_by_test_id("grouping-status")
 
     def rename(self, name: str, new_name: str) -> None:
-        self.page.get_by_role("link", name=f"Rename {name}").click()
+        self.page.get_by_role("link", name=f"Rename {name}", exact=True).click()
         self.new_name_input.fill(new_name)
         self.submit(self.save_button)
 
